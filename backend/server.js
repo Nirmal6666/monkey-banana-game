@@ -17,6 +17,11 @@ app.get('/test', (req, res) => {
   res.send('Backend routes are working!')
 })
 
+app.get('/api/timer-config', (req, res) => {
+  res.json({
+    timeLimit: 30
+  })
+})
 
 
 // Test reading player data from MongoDB
@@ -202,5 +207,7 @@ async function startServer() {
     process.exit(1)
   }
 }
+
+
 
 startServer()

@@ -26,11 +26,13 @@ export async function checkAnswer(
     if (!user) {
        throw new Error('User is not logged in')
          }
+    const token = await user.getIdToken()
 
   const response = await fetch(`${API_BASE_URL}/puzzle/answer`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
     },
     body: JSON.stringify({ puzzleId, answer }),
   })

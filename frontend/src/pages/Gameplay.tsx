@@ -9,6 +9,7 @@ import { levels } from '../data/levels'
 import '../styles/gameplay.css'
 import { getPuzzle, checkAnswer } from '../services/puzzleService'
 import type { Puzzle } from '../services/puzzleService'
+import { getTimerConfig } from '../services/timerService'
 
 type GameplayProps = {
   onBack: () => void
@@ -21,6 +22,8 @@ function Gameplay({ onBack, playerName = 'Player' }: GameplayProps) {
   const [currentLevel, setCurrentLevel] = useState(1)
   const [currentPuzzle, setCurrentPuzzle] = useState(1)
  const [lives, setLives] = useState(MAX_LIVES)
+ const [timeLeft, setTimeLeft] = useState(30)
+ const [timeLimit, setTimeLimit] = useState(30)
 const [isChecking, setIsChecking] = useState(false) // TODO: decrease on wrong answers
   const [result, setResult] = useState<'won' | 'lost' | null>(null)
 
@@ -36,6 +39,7 @@ const [error, setError] = useState<string | null>(null)
 
       const newPuzzle = await getPuzzle()
       setPuzzle(newPuzzle)
+      setTimeLeft(timeLimit)
     } catch (err) {
       setError('Could not load the puzzle. Please try again.')
     } finally {
@@ -45,6 +49,43 @@ const [error, setError] = useState<string | null>(null)
 
   loadPuzzle()
 }, [])
+
+    useEffect(() => {
+  async function loadTimerConfig() {
+    try {
+    const config = await getTimerConfig()
+      setTimeLimit(config.timeLimit)
+      setTimeLeft(config.timeLimit)
+    } catch (error) {
+      console.error('Could not load timer configuration:', error)
+    }
+  }
+
+  loadTimerConfig()
+}, [])
+   
+   useEffect(() => {
+  if (timeLeft <= 0 || result !== null || isChecking || isLoading) {
+    return
+  }
+
+  const timer = setInterval(() => {
+    setTimeLeft((previousTime) => previousTime - 1)
+  }, 1000)
+
+  return () => clearInterval(timer)
+}, [timeLeft, result, isChecking, isLoading])
+
+   useEffect(() => {
+  if (timeLeft === 0 && result === null && !isChecking && !isLoading) {
+    if (lives <= 1) {
+      setLives(0)
+      setResult('lost')
+    } else {
+      handleTimeOut()
+    }
+  }
+}, [timeLeft, result, isChecking, isLoading, lives])
 
   const levelData = levels[currentLevel - 1]
   const progress = ((currentPuzzle - 1) / levelData.totalPuzzles) * 100
@@ -57,6 +98,11 @@ const [error, setError] = useState<string | null>(null)
       setCurrentPuzzle(1)
     }
   }
+     function handleTimeOut() {
+  setLives((previousLives) => previousLives - 1)
+  setTimeLeft(timeLimit)
+}
+    
     const handleAnswer = async (answer: number) => {
     if (!puzzle || isChecking || lives === 0) return
 
@@ -71,6 +117,7 @@ if (result.correct) {
 
     const newPuzzle = await getPuzzle()
     setPuzzle(newPuzzle)
+    setTimeLeft(timeLimit)
   } else {
     setResult('won')
   }
@@ -108,6 +155,7 @@ if (result.correct) {
 
       const newPuzzle = await getPuzzle()
       setPuzzle(newPuzzle)
+      setTimeLeft(timeLimit)
     } catch (err) {
       setError('Could not load the next puzzle. Please try again.')
     } finally {
@@ -126,6 +174,7 @@ if (result.correct) {
 
       const newPuzzle = await getPuzzle()
       setPuzzle(newPuzzle)
+      setTimeLeft(timeLimit)
     } catch (err) {
       setError('Could not load a new puzzle. Please try again.')
     } finally {
@@ -211,14 +260,21 @@ if (result.correct) {
           </div>
 
           <div className="puzzle-meta">
-            <p className="puzzle-counter">
-              Puzzle {currentPuzzle} of {levelData.totalPuzzles}
-            </p>
-            <div className="timer-bar" aria-hidden="true">
-              <div className="timer-bar__progress" />
-            </div>
-          </div>
+  <p className="puzzle-counter">
+    Puzzle {currentPuzzle} of {levelData.totalPuzzles}
+  </p>
 
+  <div className="timer-display">
+    <span className="timer-label">{timeLeft}s</span>
+
+    <div className="timer-bar">
+      <div
+        className="timer-bar__progress"
+        style={{ width: `${(timeLeft / timeLimit) * 100}%` }}
+      />
+    </div>
+  </div>
+</div>
           <div className="puzzle-image-placeholder">
                          {isLoading && <span>Loading puzzle...</span>}
 

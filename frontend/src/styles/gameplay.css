@@ -210,7 +210,21 @@
   font-weight: 800;
 }
 
+.timer-display {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.timer-label {
+  min-width: 36px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
 .timer-bar {
+  flex: 1;
   height: 12px;
   overflow: hidden;
   border-radius: 20px;
@@ -218,13 +232,11 @@
 }
 
 .timer-bar__progress {
-  width: 75%; /* TODO: drive from the real timer */
   height: 100%;
   border-radius: 20px;
   background: #ffc400;
   transition: width 1s linear;
 }
-
 .puzzle-image-placeholder {
   width: 100%;
   min-height: 150px;
