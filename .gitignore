@@ -11,3 +11,11 @@ build/
 
 # Debug logs
 npm-debug.log*
+
+# Firebase credentials
+serviceAccountKey.json
+**/serviceAccountKey.json
+
+# Environment variables
+.env.*
+!.env.example

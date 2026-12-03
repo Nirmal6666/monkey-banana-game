@@ -1,6 +1,10 @@
+import { useEffect, useState } from 'react'
+import { getPlayer } from '../services/playerService'
+
 import Brand from '../components/Brand'
 import bananaMascot from '../assets/images/banana-mascot.png'
 import '../styles/home.css'
+
 
 type HomeProps = {
   onPlay: () => void
@@ -9,6 +13,20 @@ type HomeProps = {
 }
 
 function Home({ onPlay, onLogout, playerName = 'Player' }: HomeProps) {
+  const [score, setScore] = useState<number | null>(null)
+  useEffect(() => {
+  async function loadScore() {
+    try {
+      console.log('Username sent to Express:', playerName)
+      const player = await getPlayer(playerName)
+      setScore(player.score)
+    } catch (error) {
+      console.error('Could not load score:', error)
+    }
+  }
+
+  loadScore()
+}, [playerName])
   return (
     <main className="home-page">
       <section className="home-branding">
@@ -23,6 +41,7 @@ function Home({ onPlay, onLogout, playerName = 'Player' }: HomeProps) {
           <div className="profile-icon" aria-hidden="true">♙</div>
           <div>
             <h2>Hi {playerName}!</h2>
+            <p>Score: {score === null ? 'Loading...' : score}</p>
             <p>Ready to go bananas?</p>
           </div>
         </div>

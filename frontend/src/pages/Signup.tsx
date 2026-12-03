@@ -1,5 +1,9 @@
+
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth'
+import { auth } from '../config/firebase'
 
 import Brand from '../components/Brand'
 import AuthCard from '../components/AuthCard'
@@ -12,20 +16,68 @@ type SignupProps = {
 
 function Signup({ onLogin, onSignupSuccess }: SignupProps) {
   const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+
     const data = new FormData(event.currentTarget)
 
-    if (data.get('password') !== data.get('confirmPassword')) {
+    const username = String(data.get('username')).trim()
+    const email = String(data.get('email')).trim()
+    const password = String(data.get('password'))
+    const confirmPassword = String(data.get('confirmPassword'))
+
+    if (password !== confirmPassword) {
       setError('Passwords do not match.')
       return
     }
 
     setError('')
-    // TODO: real sign-up, then:
-   // inside handleSubmit, replacing onSignupSuccess()
-onSignupSuccess(String(data.get('username')))
+    setLoading(true)
+
+    try {
+      // Create Firebase user account
+      const userCredential = await createUserWithEmailAndPassword(
+        auth,
+        email,
+        password
+      )
+
+      // Save username as Firebase display name
+      await updateProfile(userCredential.user, {
+        displayName: username,
+      })
+
+      // Continue to the game
+      onSignupSuccess(username)
+
+    } catch (error) {
+      const firebaseError = error as { code?: string }
+
+      switch (firebaseError.code) {
+        case 'auth/email-already-in-use':
+          setError('This email is already registered.')
+          break
+
+        case 'auth/invalid-email':
+          setError('Please enter a valid email address.')
+          break
+
+        case 'auth/weak-password':
+          setError('Password must contain at least 6 characters.')
+          break
+
+        case 'auth/network-request-failed':
+          setError('Network error. Please check your connection.')
+          break
+
+        default:
+          setError('Registration failed. Please try again.')
+      }
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -56,6 +108,18 @@ onSignupSuccess(String(data.get('username')))
             </div>
 
             <div className="form-group">
+              <label htmlFor="email">Email</label>
+              <input
+                type="email"
+                id="email"
+                name="email"
+                placeholder="Enter your email"
+                autoComplete="email"
+                required
+              />
+            </div>
+
+            <div className="form-group">
               <label htmlFor="password">Password</label>
               <input
                 type="password"
@@ -76,7 +140,6 @@ onSignupSuccess(String(data.get('username')))
                 name="confirmPassword"
                 placeholder="Confirm your password"
                 autoComplete="new-password"
-                aria-invalid={error ? true : undefined}
                 required
               />
             </div>
@@ -87,8 +150,12 @@ onSignupSuccess(String(data.get('username')))
               </p>
             )}
 
-            <button type="submit" className="auth-button">
-              Sign Up
+            <button
+              type="submit"
+              className="auth-button"
+              disabled={loading}
+            >
+              {loading ? 'Creating Account...' : 'Sign Up'}
             </button>
 
             <p className="signup-prompt">

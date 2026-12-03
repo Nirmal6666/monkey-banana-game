@@ -1,4 +1,9 @@
+
+import { useState } from 'react'
 import type { FormEvent } from 'react'
+
+import { signInWithEmailAndPassword } from 'firebase/auth'
+import { auth } from '../config/firebase'
 
 import Brand from '../components/Brand'
 import AuthCard from '../components/AuthCard'
@@ -10,10 +15,55 @@ type LoginProps = {
 }
 
 function Login({ onSignup, onLogin }: LoginProps) {
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    // TODO: real authentication, then:
-    onLogin()
+
+    const data = new FormData(event.currentTarget)
+
+    const email = String(data.get('email')).trim()
+    const password = String(data.get('password'))
+
+    setError('')
+    setLoading(true)
+
+    try {
+      // Authenticate user with Firebase
+      await signInWithEmailAndPassword(auth, email, password)
+
+      // Continue to the game
+      onLogin()
+
+    } catch (error) {
+      const firebaseError = error as { code?: string }
+
+      switch (firebaseError.code) {
+        case 'auth/invalid-credential':
+        case 'auth/wrong-password':
+        case 'auth/user-not-found':
+          setError('Invalid email or password.')
+          break
+
+        case 'auth/invalid-email':
+          setError('Please enter a valid email address.')
+          break
+
+        case 'auth/too-many-requests':
+          setError('Too many attempts. Please try again later.')
+          break
+
+        case 'auth/network-request-failed':
+          setError('Network error. Please check your connection.')
+          break
+
+        default:
+          setError('Login failed. Please try again.')
+      }
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -59,8 +109,18 @@ function Login({ onSignup, onLogin }: LoginProps) {
               <a href="#">Forgot Password?</a>
             </div>
 
-            <button type="submit" className="auth-button">
-              Login
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="auth-button"
+              disabled={loading}
+            >
+              {loading ? 'Logging in...' : 'Login'}
             </button>
 
             <p className="signup-prompt">

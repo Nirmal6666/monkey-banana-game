@@ -1,3 +1,4 @@
+import { auth } from '../config/firebase'
 
 const API_BASE_URL = 'http://localhost:5000/api'
 
@@ -20,6 +21,12 @@ export async function checkAnswer(
   puzzleId: string,
   answer: number,
 ): Promise<{ correct: boolean }> {
+   const user = auth.currentUser
+
+    if (!user) {
+       throw new Error('User is not logged in')
+         }
+
   const response = await fetch(`${API_BASE_URL}/puzzle/answer`, {
     method: 'POST',
     headers: {
