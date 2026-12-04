@@ -20,7 +20,7 @@ export async function getPuzzle(): Promise<Puzzle> {
 export async function checkAnswer(
   puzzleId: string,
   answer: number,
-): Promise<{ correct: boolean }> {
+): Promise<{ correct: boolean;  score: number }> {
    const user = auth.currentUser
 
     if (!user) {

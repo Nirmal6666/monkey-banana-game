@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 
@@ -37,19 +36,16 @@ function Signup({ onLogin, onSignupSuccess }: SignupProps) {
     setLoading(true)
 
     try {
-      // Create Firebase user account
       const userCredential = await createUserWithEmailAndPassword(
         auth,
         email,
         password
       )
 
-      // Save username as Firebase display name
       await updateProfile(userCredential.user, {
         displayName: username,
       })
 
-      // Continue to the game
       onSignupSuccess(username)
 
     } catch (error) {

@@ -1,10 +1,10 @@
-
 const express = require('express')
 const cors = require('cors')
 const { randomUUID } = require('crypto')
 
 const app = express()
 const PORT = 5000
+
 const verifyFirebaseToken = require('./authMiddleware')
 const connectDB = require('./database')
 
@@ -12,17 +12,25 @@ const connectDB = require('./database')
 app.use(cors({
   origin: ['http://localhost:5173', 'http://localhost:5174']
 }))
+
 app.use(express.json())
+
+// Debug incoming frontend requests
+app.use((req, res, next) => {
+  console.log('Incoming request:', req.method, req.url)
+  next()
+})
+
 app.get('/test', (req, res) => {
   res.send('Backend routes are working!')
 })
 
+// Timer configuration
 app.get('/api/timer-config', (req, res) => {
   res.json({
     timeLimit: 30
   })
 })
-
 
 // Test reading player data from MongoDB
 app.get('/api/test-player/:username', async (req, res) => {
@@ -32,14 +40,15 @@ app.get('/api/test-player/:username', async (req, res) => {
     const player = await db.collection('players').findOne({
       username: req.params.username
     })
-      if (!player) {
-  return res.status(404).json({
-    message: 'Player not found'
-  })
-}
 
+    if (!player) {
+      return res.status(404).json({
+        message: 'Player not found'
+      })
+    }
 
     res.json(player)
+
   } catch (error) {
     console.error('Error reading player:', error)
 
@@ -48,7 +57,6 @@ app.get('/api/test-player/:username', async (req, res) => {
     })
   }
 })
-
 
 // Store puzzle solutions on the backend
 const activePuzzles = new Map()
@@ -74,7 +82,6 @@ app.get('/api/puzzle', async (req, res) => {
 
     activePuzzles.set(puzzleId, data.solution)
 
-    // Send the image URL and puzzle ID, NOT the solution
     res.json({
       puzzleId,
       imageUrl: data.question
@@ -90,7 +97,6 @@ app.get('/api/puzzle', async (req, res) => {
 })
 
 // Check the player's answer
-
 app.post('/api/puzzle/answer', verifyFirebaseToken, async (req, res) => {
   try {
     const { puzzleId, answer } = req.body
@@ -150,25 +156,24 @@ app.post('/api/puzzle/answer', verifyFirebaseToken, async (req, res) => {
   }
 })
 
-
-// Test Firebase authentication
+// Firebase authentication and MongoDB player profile
 app.get('/api/auth/profile', verifyFirebaseToken, async (req, res) => {
   try {
     const db = await connectDB()
 
     await db.collection('players').updateOne(
-  { uid: req.user.uid },
-  {
-    $setOnInsert: {
-      uid: req.user.uid,
-      username: req.user.name || 'Player',
-      email: req.user.email,
-      score: 0,
-      createdAt: new Date()
-    }
-  },
-  { upsert: true }
-)
+      { uid: req.user.uid },
+      {
+        $setOnInsert: {
+          uid: req.user.uid,
+          username: req.user.name || 'Player',
+          email: req.user.email,
+          score: 0,
+          createdAt: new Date()
+        }
+      },
+      { upsert: true }
+    )
 
     const player = await db.collection('players').findOne({
       uid: req.user.uid
@@ -191,8 +196,39 @@ app.get('/api/auth/profile', verifyFirebaseToken, async (req, res) => {
     })
   }
 })
+
+// Get leaderboard
+app.get('/api/leaderboard', async (req, res) => {
+  try {
+    const db = await connectDB()
+
+    const players = await db.collection('players')
+      .find(
+        {},
+        {
+          projection: {
+            _id: 0,
+            uid: 1,
+            username: 1,
+            score: 1
+          }
+        }
+      )
+      .sort({ score: -1 })
+      .toArray()
+
+    res.json(players)
+
+  } catch (error) {
+    console.error('Error retrieving leaderboard:', error)
+
+    res.status(500).json({
+      message: 'Could not retrieve leaderboard'
+    })
+  }
+})
+
 // Start the backend server
-// Connect to MongoDB before starting the backend
 async function startServer() {
   try {
     const db = await connectDB()
@@ -202,12 +238,11 @@ async function startServer() {
     app.listen(PORT, () => {
       console.log(`Backend server running on http://localhost:${PORT}`)
     })
+
   } catch (error) {
     console.error('Failed to start backend:', error)
     process.exit(1)
   }
 }
-
-
 
 startServer()

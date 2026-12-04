@@ -30,6 +30,20 @@ const [isChecking, setIsChecking] = useState(false) // TODO: decrease on wrong a
   const [puzzle, setPuzzle] = useState<Puzzle | null>(null)
 const [isLoading, setIsLoading] = useState(true)
 const [error, setError] = useState<string | null>(null)
+  const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null)
+
+  useEffect(() => {
+    if (feedback === null) return
+
+    const timer = setTimeout(() => setFeedback(null), 900)
+
+    return () => clearTimeout(timer)
+  }, [feedback])
+
+  function showFeedback(type: 'correct' | 'wrong') {
+    setFeedback(null)
+    requestAnimationFrame(() => setFeedback(type))
+  }
   
   useEffect(() => {
   async function loadPuzzle() {
@@ -113,6 +127,7 @@ const [error, setError] = useState<string | null>(null)
       const result = await checkAnswer(puzzle.puzzleId, answer)
 if (result.correct) {
   if (currentPuzzle < levelData.totalPuzzles) {
+    showFeedback('correct')
     setCurrentPuzzle((previous) => previous + 1)
 
     const newPuzzle = await getPuzzle()
@@ -122,6 +137,10 @@ if (result.correct) {
     setResult('won')
   }
 } else {
+  if (lives > 1) {
+    showFeedback('wrong')
+  }
+
   setLives((previousLives) => {
     const remainingLives = previousLives - 1
 
@@ -243,7 +262,10 @@ if (result.correct) {
         </section>
 
         {/* Right: puzzle card */}
-        <section className="gameplay-puzzle" aria-label="Puzzle">
+        <section
+          className={`gameplay-puzzle${feedback ? ` gameplay-puzzle--${feedback}` : ''}`}
+          aria-label="Puzzle"
+        >
           <div className="puzzle-header">
             <h2>{levelData.name}</h2>
             <div

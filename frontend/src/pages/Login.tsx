@@ -1,4 +1,3 @@
-
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 
@@ -30,10 +29,8 @@ function Login({ onSignup, onLogin }: LoginProps) {
     setLoading(true)
 
     try {
-      // Authenticate user with Firebase
       await signInWithEmailAndPassword(auth, email, password)
 
-      // Continue to the game
       onLogin()
 
     } catch (error) {

@@ -1,17 +1,20 @@
 .home-page {
   min-height: 100svh;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 440px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
-  column-gap: clamp(32px, 6vw, 96px);
+  justify-items: center;
+  column-gap: clamp(24px, 4vw, 64px);
   padding-block: max(40px, env(safe-area-inset-top)) max(40px, env(safe-area-inset-bottom));
-  padding-inline: var(--page-x);
+  padding-inline: max(var(--page-x), calc((100vw - 1200px) / 2));
   background: linear-gradient(135deg, #fff500 0%, #fff76b 45%, #ffffff 100%);
 }
 
 /* ---------- Left: branding ---------- */
 
 .home-branding {
+  width: 100%;
+  max-width: 480px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -31,10 +34,16 @@
   color: #8a6a00;
 }
 
+.home-page .brand--large {
+  --mascot-size: clamp(140px, 16vw, 220px);
+  --title-size: clamp(2.25rem, 4vw, 3.25rem);
+}
+
 /* ---------- Right: menu panel ---------- */
 
 .home-menu {
   width: 100%;
+  max-width: 480px;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -130,11 +139,6 @@
 
 /* ---------- Play button ---------- */
 
-.play-button-wrapper {
-  position: relative;
-  margin-top: 68px; /* room for the mascot */
-}
-
 .play-button {
   width: 100%;
   padding: 16px;
@@ -162,7 +166,7 @@
 /* Mascot perches on top of the button, inside the panel */
 .play-button-wrapper {
   position: relative;
-  margin-top: 40px; /* was 68px */
+  margin-top: 40px;
 }
 
 .play-button__mascot {
@@ -173,7 +177,6 @@
   height: 108px;
   object-fit: contain;
   pointer-events: none;
-
 }
 
 @keyframes home-rise {
@@ -188,6 +191,7 @@
     grid-template-columns: minmax(0, 1fr);
     align-content: center;
     row-gap: 28px;
+    padding-inline: var(--page-x);
   }
 
   .home-branding {
@@ -211,6 +215,5 @@
 
   .home-menu {
     max-width: 460px;
-    margin-inline: auto;
   }
 }

@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 import {
   onAuthStateChanged,
@@ -14,9 +13,15 @@ import Login from './pages/Login'
 import Signup from './pages/Signup'
 import Home from './pages/Home'
 import Gameplay from './pages/Gameplay'
+import Leaderboard from './pages/Leaderboard'
 
-
-type Page = 'splash' | 'login' | 'signup' | 'home' | 'gameplay'
+type Page =
+  | 'splash'
+  | 'login'
+  | 'signup'
+  | 'home'
+  | 'gameplay'
+  | 'leaderboard'
 
 function App() {
   const [currentPage, setCurrentPage] = useState<Page>('splash')
@@ -26,7 +31,6 @@ function App() {
   const [authReady, setAuthReady] = useState(false)
   const [splashFinished, setSplashFinished] = useState(false)
 
-  // Listen for Firebase authentication changes
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setFirebaseUser(user)
@@ -40,46 +44,50 @@ function App() {
       setAuthReady(true)
     })
 
-    // Stop listening when App unmounts
     return () => unsubscribe()
   }, [])
-   
-  // Fetch verified player profile from backend
-useEffect(() => {
-  if (!authReady || !firebaseUser) return
 
-  const fetchProfile = async () => {
-    try {
-      const profile = await getPlayerProfile()
-
-      console.log('Verified player profile:', profile)
-      if (profile.username) {
-  setPlayerName(profile.username)
-} 
-    } catch (error) {
-      console.error('Profile connection failed:', error)
-    }
-  }
-
-  fetchProfile()
-}, [authReady, firebaseUser])
-  // Navigate according to authentication status
   useEffect(() => {
-    if (authReady && splashFinished) {
-      setCurrentPage(firebaseUser ? 'home' : 'login')
+    if (!authReady || !firebaseUser || currentPage !== 'home') {
+      return
+    }
+
+    const fetchProfile = async () => {
+      try {
+        await firebaseUser.getIdToken(true)
+
+        const profile = await getPlayerProfile()
+
+        if (profile.username) {
+          setPlayerName(profile.username)
+        }
+      } catch (error) {
+        console.error('Profile connection failed:', error)
+      }
+    }
+
+    fetchProfile()
+  }, [authReady, firebaseUser, currentPage])
+
+  useEffect(() => {
+    if (!authReady || !splashFinished) return
+
+    if (firebaseUser) {
+      setCurrentPage((page) => (page === 'splash' ? 'home' : page))
+    } else {
+      setCurrentPage((page) => (page === 'signup' ? page : 'login'))
     }
   }, [firebaseUser, authReady, splashFinished])
 
-  // Firebase logout
   const handleLogout = async () => {
     try {
       await signOut(auth)
+      setCurrentPage('login')
     } catch (error) {
       console.error('Logout failed:', error)
     }
   }
 
-  // Wait for splash and Firebase authentication check
   if (!splashFinished || !authReady || currentPage === 'splash') {
     return (
       <Splash onDone={() => setSplashFinished(true)} />
@@ -111,6 +119,7 @@ useEffect(() => {
         <Home
           playerName={playerName}
           onPlay={() => setCurrentPage('gameplay')}
+          onLeaderboard={() => setCurrentPage('leaderboard')}
           onLogout={handleLogout}
         />
       )
@@ -123,11 +132,20 @@ useEffect(() => {
         />
       )
 
+    case 'leaderboard':
+      return (
+        <Leaderboard
+          onBack={() => setCurrentPage('home')}
+        />
+      )
+
     default:
-      return <Login
-        onSignup={() => setCurrentPage('signup')}
-        onLogin={() => setCurrentPage('home')}
-      />
+      return (
+        <Login
+          onSignup={() => setCurrentPage('signup')}
+          onLogin={() => setCurrentPage('home')}
+        />
+      )
   }
 }
 
